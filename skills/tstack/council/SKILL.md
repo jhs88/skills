@@ -1,6 +1,6 @@
 ---
 name: council
-description: Use when asked for a three-model GPT council review.
+description: Use when asked for a three-model council review.
 ---
 
 # Council
@@ -10,24 +10,30 @@ relevant checks. Give council the updated implementation; do not defer known
 fixes until reviews return. If the user wants to discard the implementation
 and explore new ideas, skip fixes to code being replaced.
 
-Bring in three independent delegates to help with the user's request, usually
-for review or feedback, at high reasoning effort. Use the GPT subscription
-through the existing connection. The default roster is:
+Bring in three delegates to help with the user's request, usually for review
+or feedback. Use independent fresh contexts and these default members:
 
-- `gpt-6.1-sol`
-- `gpt-6-astra`
-- `gpt-6-luna`
+- Latest genuine OpenAI GPT Sol via native Codex: `reasoningEffort: high`.
+- Latest genuine Claude Opus via native Claude Code subscription: `effort: high`.
+- Local Qwen3.8 Flash Next via existing Pi/CLIProxyAPI: `thinking: xhigh`.
 
-Discover these models through the runtime's existing configured GPT
-subscription connection. Three providers are not required. If the user names other GPT council members, use
-those instead. Keep each delegate in a fresh context.
+If the user's instructions name members or settings, use supported overrides
+within these routes. Qwen's `xhigh` is a local choice, not upstream guidance;
+its Pi catalog has no `high`.
 
-Use the runtime's advertised model discovery and native subagent tools.
-Verify the selected model IDs and inspect actual schemas; do not invent fields
-or call T3-only APIs. Run one delegate per model in parallel when supported.
-If a named member or per-child model selection is unavailable, report it
-instead of substituting. Do not add non-GPT models, new subscriptions, or
-provider configuration. Delegates must not start further delegates.
+In T3 Code, use available `orchestrator_capabilities` to resolve the models, then
+`delegate_task` to start one delegate per model in parallel. Elsewhere, use
+the harness's supported native subagent tools. Verify provider, driver,
+originating model ID and native per-child support, not labels; compare Sol/Opus
+versions numerically. Confirm subscription and local backend from approved
+metadata. No proxy/SDK-token Opus route.
+
+Check each member and exact option key/value before launch. If any member,
+provenance, native model selection or option is unavailable or unverified,
+report it and stop. No model, cloud Qwen or lower/default effort fallback.
+Do not add subscriptions or change provider configuration. Delegates must not
+start further delegates. Record actual provider, model and effort when exposed;
+keep requested and observed settings separate.
 
 Give each delegate the request and relevant context. For review or feedback,
 keep their work read-only. Collect their responses and summarize the useful
@@ -40,6 +46,9 @@ instructions mark a delegate as non-blocking, do not wait for it; treat a
 late result as feedback and do not record its score.
 
 For a code review, ask each delegate for a score out of 10.
+Tell code-review delegates not to deduct points for missing permanent tests on
+narrow fixes, UI polish, or exotic edges when the author provides verification
+proof, and to flag low-value or redundant new tests in the diff.
 Count each full review pass as one round.
 A fresh review after fixes starts a new round.
 
@@ -53,9 +62,9 @@ Rounds: 2
 
 | Delegate | Round 1 | Round 2 |
 | --- | --- | --- |
-| gpt-6.1-sol | 7/10 | 9/10 |
-| gpt-6-astra | 8/10 | 10/10 |
-| gpt-6-luna | 7/10 | 9/10 |
+| Claude Opus | 7/10 | 9/10 |
+| GPT Sol | 8/10 | 10/10 |
+| Local Qwen3.8 Flash Next | 7/10 | 9/10 |
 ```
 
 If a delegate gives no score, write `no score`. Do not invent one.
@@ -67,7 +76,8 @@ review after. Continue this process until all delegates are satisfied with the
 outcome.
 
 Do not let repeated reviews result in scope creep. It is your job to fight to
-keep scope limited.
+keep scope limited. Never add tests or extract helpers solely to satisfy
+optional nits or chase a higher score once real bugs are fixed.
 
 ## Local integration
 
