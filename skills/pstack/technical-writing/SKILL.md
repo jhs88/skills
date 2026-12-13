@@ -2,6 +2,10 @@
 name: technical-writing
 description: "Layered technical-writing standard: Diátaxis structure, Google developer style sentences, STE instruction rules, Global English syntax. Use when explicitly invoking technical-writing or when writing or reviewing docs, RFCs, readmes, PR descriptions, or commit messages."
 disable-model-invocation: true
+metadata:
+  hermes:
+    tags: ["writing", "documentation", "style"]
+    related_skills: ["unslop", "writing-for-agents"]
 ---
 
 # Technical writing

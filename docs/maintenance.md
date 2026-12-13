@@ -25,6 +25,8 @@ To import a specific commit, add `--revision FULL_40_CHARACTER_COMMIT_SHA`. The 
 
 The import uses the pinned npm CLI in a disposable project. It compares copied bytes and file modes before replacement and does not execute upstream helpers. Invalid inputs or fetch failures abort without pruning. If the upstream license changes, review it and update [LICENSES.md](../LICENSES.md) before retrying.
 
+After checking the CLI copy, sync carries forward only `metadata.hermes` for matching skill names. It stops on conflicting Hermes settings. For new skills, add a category as the first tag, then topic tags and `related_skills` by name. Use the existing two-space indentation and inline JSON lists. Check links to removed skills.
+
 Review the resulting diff, including removals. If a process or host interruption stops replacement, inspect Git status and recover any partial changes before retrying.
 
 The [Matt sync workflow](../.github/workflows/sync-mattpocock.yml) runs weekly and opens a review PR. It requires repository permission for Actions to create PRs. It never auto-merges. Checks on token-created PRs may need a maintainer to trigger them.

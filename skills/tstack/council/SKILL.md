@@ -1,6 +1,10 @@
 ---
 name: council
 description: Use when asked for a three-model council review.
+metadata:
+  hermes:
+    tags: ["review", "models", "feedback"]
+    related_skills: ["code-review", "sol-loop"]
 ---
 
 # Council

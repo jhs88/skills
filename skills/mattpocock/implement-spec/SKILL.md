@@ -2,6 +2,10 @@
 name: implement-spec
 description: "Implement the result of /to-spec and /to-tickets in code."
 disable-model-invocation: true
+metadata:
+  hermes:
+    tags: ["engineering", "specification", "coding"]
+    related_skills: ["to-spec", "implement"]
 ---
 
 You have been provided a spec. This spec should have tickets associated with it, describing how to implement the spec.

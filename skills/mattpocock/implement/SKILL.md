@@ -2,6 +2,10 @@
 name: implement
 description: "Implement a piece of work based on a spec or set of tickets."
 disable-model-invocation: true
+metadata:
+  hermes:
+    tags: ["engineering", "tickets", "coding"]
+    related_skills: ["to-tickets", "tdd"]
 ---
 
 Implement the work described by the user in the spec or tickets.

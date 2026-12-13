@@ -1,6 +1,10 @@
 ---
 name: file-pr
 description: Use when asked to file, open, or create a PR.
+metadata:
+  hermes:
+    tags: ["delivery", "github", "pull-request"]
+    related_skills: ["pr", "babysit-pr"]
 ---
 
 # File PR

@@ -1,6 +1,10 @@
 ---
 name: full-send
 description: Use when explicitly asked to full send a change.
+metadata:
+  hermes:
+    tags: ["delivery", "pull-request", "merge"]
+    related_skills: ["full-stop", "babysit-pr"]
 ---
 
 # Full Send

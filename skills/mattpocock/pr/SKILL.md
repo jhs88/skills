@@ -2,6 +2,9 @@
 name: pr
 description: "Use when writing a PR body."
 metadata:
+  hermes:
+    tags: ["writing", "pull-request", "description"]
+    related_skills: ["file-pr", "technical-writing"]
   credits:
     skill: show-me
     author: Dex Horthy

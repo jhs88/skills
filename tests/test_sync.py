@@ -98,6 +98,45 @@ class SyncTests(unittest.TestCase):
         self.assertFalse((self.target / 'skills/mattpocock/alpha').exists())
         self.assertTrue((self.target / 'skills/mattpocock/beta/asset.bin').exists())
 
+    def test_refresh_preserves_only_matching_hermes_block(self):
+        self.success(self.sync())
+        local = self.target / 'skills/mattpocock/alpha/SKILL.md'
+        block = '  hermes:\n    tags: ["engineering", "testing"]\n    related_skills: ["beta"]\n'
+        local.write_text('---\nname: alpha\ndescription: Old\nmetadata:\n  owner: old\n' + block +
+                         '  obsolete: true\ndisable-model-invocation: true\n---\nOld body\n')
+        self.commit()
+        upstream = self.source / 'skills/engineering/alpha/SKILL.md'
+        fresh = '---\nname: alpha\ndescription: New\nmetadata:\n  credits:\n    author: New\n---\nNew body\n'
+        upstream.write_text(fresh)
+        beta = self.add_skill('beta')
+        self.manifest(['./skills/engineering/alpha', './skills/engineering/beta'])
+        self.assertEqual(self.success(self.sync(REV2))['status'], 'updated')
+        self.assertEqual(local.read_text(), fresh.replace('metadata:\n', 'metadata:\n' + block))
+        self.assertEqual(upstream.read_text(), fresh)
+        self.assertEqual((local.parents[1] / 'beta/SKILL.md').read_bytes(), (beta / 'SKILL.md').read_bytes())
+        self.commit()
+        self.assertEqual(self.success(self.sync(REV2))['status'], 'unchanged')
+        self.add_skill('alpha', text='No upstream metadata')
+        self.success(self.sync())
+        self.assertEqual(local.read_text(), upstream.read_text().replace('\n---\n', '\nmetadata:\n' + block + '---\n'))
+        self.commit()
+        self.manifest(['./skills/engineering/beta'])
+        self.success(self.sync(REV2))
+        self.assertFalse(local.exists())
+
+    def test_hermes_conflicts_do_not_replace_catalog_or_pin(self):
+        self.success(self.sync())
+        local = self.target / 'skills/mattpocock/alpha/SKILL.md'
+        base = '---\nname: alpha\ndescription: Fixture\nmetadata:\n  hermes:\n    tags: [local]\n'
+        local.write_text(base + '---\nOriginal\n')
+        self.commit()
+        before = self.snapshot()
+        for header in (base.replace('[local]', '[upstream]'), base + '  hermes:\n    tags: [other]\n',
+                       base + 'metadata:\n  owner: new\n'):
+            with self.subTest(header=header):
+                (self.source / 'skills/engineering/alpha/SKILL.md').write_text(header + '---\nChanged\n')
+                self.refused_unchanged(self.sync(REV2), before)
+
     def test_idempotence_bytes_modes_and_isolated_home(self):
         helper = self.source / 'skills/engineering/alpha/helper'
         sentinel = self.base / 'executed'
