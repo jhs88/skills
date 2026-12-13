@@ -1,6 +1,10 @@
 ---
 name: takeover
 description: Use when asked to take over a PR, branch, or thread.
+metadata:
+  hermes:
+    tags: ["delivery", "pull-request", "handover"]
+    related_skills: ["modernize", "handoff"]
 ---
 
 # Takeover

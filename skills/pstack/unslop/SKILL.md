@@ -1,6 +1,10 @@
 ---
 name: unslop
 description: Cut AI tells from any writing. Must always apply.
+metadata:
+  hermes:
+    tags: ["writing", "editing", "style"]
+    related_skills: ["technical-writing"]
 ---
 
 # Unslop

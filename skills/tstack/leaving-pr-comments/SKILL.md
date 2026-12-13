@@ -1,6 +1,10 @@
 ---
 name: leaving-pr-comments
 description: Use when posting agent-authored GitHub PR comments.
+metadata:
+  hermes:
+    tags: ["review", "github", "feedback"]
+    related_skills: ["code-review", "technical-writing"]
 ---
 
 # Leaving PR Comments

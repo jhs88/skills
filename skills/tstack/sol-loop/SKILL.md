@@ -1,6 +1,10 @@
 ---
 name: sol-loop
 description: Use when explicitly asked for a Sol review loop.
+metadata:
+  hermes:
+    tags: ["review", "feedback", "iteration"]
+    related_skills: ["code-review", "babysit-pr"]
 ---
 
 # sol-loop

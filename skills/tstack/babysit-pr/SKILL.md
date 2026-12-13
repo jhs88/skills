@@ -1,6 +1,10 @@
 ---
 name: babysit-pr
 description: Use to babysit a PR and fix review or CI findings.
+metadata:
+  hermes:
+    tags: ["delivery", "github", "ci"]
+    related_skills: ["file-pr", "sol-loop"]
 ---
 
 # Babysit PR

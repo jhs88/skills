@@ -1,6 +1,10 @@
 ---
 name: modernize
 description: Use when asked to rebase or modernize an old PR.
+metadata:
+  hermes:
+    tags: ["delivery", "rebase", "conflicts"]
+    related_skills: ["takeover", "babysit-pr"]
 ---
 
 # Modernize

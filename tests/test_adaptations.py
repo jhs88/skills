@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -47,6 +48,25 @@ class Packaging(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(json.loads(result.stdout), {'skills': 11, 'files': 14, 'status': 'valid'})
 
+    def test_hermes_catalog(self):
+        categories = {'planning', 'engineering', 'review', 'delivery', 'writing', 'workflow'}
+        skills = list((ROOT / 'skills').glob('*/*/SKILL.md'))
+        names = {path.parent.name for path in skills}
+        self.assertEqual(len(names), len(skills))
+        for path in skills:
+            with self.subTest(skill=path.parent.name):
+                header = path.read_text().split('\n---', 1)[0]
+                self.assertEqual(header.count('\nmetadata:\n'), 1)
+                self.assertEqual(header.count('\n  hermes:\n'), 1)
+                fields = re.search(r'\n  hermes:\n    tags: (.+)\n    related_skills: (.+)', header)
+                self.assertIsNotNone(fields)
+                tags, links = map(json.loads, fields.groups())
+                self.assertIsInstance(tags, list)
+                self.assertIsInstance(links, list)
+                self.assertEqual(set(tags) & categories, {tags[0]})
+                self.assertGreater(len(set(tags)), 1)
+                self.assertEqual(len(links), len(set(links)))
+                self.assertTrue(links and set(links) <= names - {path.parent.name})
 
     def test_missing_support_invalid_frontmatter_and_extra_skill_fail(self):
         for defect in ('support', 'frontmatter', 'extra'):

@@ -153,6 +153,48 @@ def run_cli(source, name, project):
         raise ValueError(f'skills CLI failed: {result.stderr}\n{result.stdout}')
 
 
+def hermes_block(path):
+    """Locate the local block and an insertion point without reserializing upstream YAML."""
+    data = regular(path)
+    front = re.match(rb'---(\r?\n)(.*?)^---\r?$', data, re.M | re.S)
+    if not front:
+        raise ValueError(f'Missing frontmatter: {path}')
+    newline, header = front.groups()
+    keys = list(re.finditer(rb'''^['"]?metadata['"]?[ \t]*:.*\n''', header, re.M))
+    if not keys:
+        pos = front.end(2)
+        return b'', data[:pos] + b'metadata:' + newline, data[pos:]
+    # Only splice into the catalog's two-space block mappings. Reject ambiguous edits.
+    if len(keys) != 1 or keys[0].group().strip() != b'metadata:':
+        raise ValueError(f'Unsupported or duplicate metadata: {path}')
+    pos = front.start(2) + keys[0].end()
+    section = re.split(rb'^[^ #\r\n]', data[pos:front.end(2)], 1, flags=re.M)[0]
+    children = re.split(rb'^(?=  [^ #\r\n])', section, flags=re.M)
+    if children[0].strip() or len(children) == 1:
+        raise ValueError(f'Expected two-space metadata keys: {path}')
+    block = b''
+    for child in children[1:]:
+        if not re.match(rb'  [\w-]+:', child):
+            raise ValueError(f'Unsupported metadata key: {path}')
+        if child.startswith(b'  hermes:'):
+            if block or not re.match(rb'  hermes:\r?\n    \S', child):
+                raise ValueError(f'Unsupported or duplicate metadata.hermes: {path}')
+            block = child
+    return block, data[:pos], data[pos:]
+
+
+def preserve_hermes(local, incoming):
+    block, _, _ = hermes_block(local)
+    if not block:
+        return
+    upstream, before, after = hermes_block(incoming)
+    if upstream:
+        if upstream != block:
+            raise ValueError(f'Conflicting metadata.hermes: {local}')
+        return
+    incoming.write_bytes(before + block + after)
+
+
 def sync(source, root, revision):
     if not re.fullmatch(SHA, revision):
         raise ValueError('Revision must be a full lowercase 40-character commit SHA')
@@ -189,6 +231,13 @@ def sync(source, root, revision):
         targets = [spec['destination'], 'sources.json']
         for relative in targets:
             safe(root, relative)
+        # Apply local metadata only after validating the unmodified CLI copy.
+        for name in selected:
+            local = safe(root, f"{spec['destination']}/{name}/SKILL.md")
+            if local.exists():
+                validate_skill(local.parent)
+                preserve_hermes(local, destination / name / 'SKILL.md')
+
         def content(path):
             return files(path) if path.is_dir() else path.read_bytes()
         changed = [r for r in targets if not (root / r).exists() or content(root / r) != content(stage / r)]
