@@ -46,7 +46,7 @@ class Packaging(unittest.TestCase):
     def test_complete_catalog(self):
         result = command('validate_adaptations.py')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(json.loads(result.stdout), {'skills': 11, 'files': 14, 'status': 'valid'})
+        self.assertEqual(json.loads(result.stdout), {'skills': 12, 'files': 15, 'status': 'valid'})
 
     def test_hermes_catalog(self):
         categories = {'planning', 'engineering', 'review', 'delivery', 'writing', 'workflow'}
@@ -91,7 +91,15 @@ class Packaging(unittest.TestCase):
         (directory / 'SKILL.md').write_text('---\nname: example\ndescription: Synthetic fixture\n---\n')
         result = command('validate_adaptations.py', '--root', root)
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertEqual(json.loads(result.stdout)['skills'], 12)
+        self.assertEqual(json.loads(result.stdout)['skills'], 13)
+
+    def test_catch_up_is_read_only_for_both_verdicts(self):
+        skill = (ROOT / 'skills/tstack/catch-up/SKILL.md').read_text()
+        self.assertIn('A catch-up request is read-only.', skill)
+        self.assertIn('Require explicit user approval for each write and its target.', skill)
+        self.assertIn('Neither verdict authorizes action.', skill)
+        for verdict in ('DROP', 'CONTINUE'):
+            self.assertIn(f'Recommend **{verdict}**', skill)
 
     def test_executable_support_mode_required(self):
         root = self.copied_root()
@@ -193,6 +201,17 @@ class Updates(unittest.TestCase):
         (self.upstream / 'skills/alpha/helper').unlink()
         self.commit()
         self.assertEqual(self.check(1)['collections']['pstack']['removed_files'], ['alpha/helper'])
+
+    def test_override_adds_new_skill_without_advancing_collection(self):
+        self.put('skills/catch-up/SKILL.md', 'new skill')
+        self.put('skills/alpha/helper', 'unrelated change')
+        alternate = self.commit()
+        spec = self.sources['tstack']
+        spec['selected'].append('catch-up')
+        spec['skill_revisions'] = {'catch-up': alternate}
+        report = self.check(1)['collections']['tstack']
+        self.assertEqual(report['new_skills'], [])
+        self.assertEqual(report['changed_files'], ['alpha/helper'])
 
     def test_override_pin_is_used_and_drift_is_reported(self):
         self.put('skills/alpha/helper', 'override content')
