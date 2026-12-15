@@ -16,6 +16,7 @@
     "mode": "adapted",
     "selected": [
       "babysit-pr",
+      "catch-up",
       "council",
       "file-pr",
       "full-send",
@@ -24,7 +25,10 @@
       "modernize",
       "sol-loop",
       "takeover"
-    ]
+    ],
+    "skill_revisions": {
+      "catch-up": "b4260d887cf22bd26617cdf86847138577d46414"
+    }
   },
   "pstack": {
     "repository": "https://github.com/cursor/plugins",
