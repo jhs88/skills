@@ -1,7 +1,7 @@
 {
   "mattpocock": {
     "repository": "https://github.com/mattpocock/skills",
-    "revision": "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d",
+    "revision": "665a2d04a818b88e57e5f535f958794134857c25",
     "manifest": ".claude-plugin/plugin.json",
     "destination": "skills/mattpocock",
     "license": "LICENSE",
