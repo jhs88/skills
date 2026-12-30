@@ -19,9 +19,12 @@ combine watchers, poll, or write a sleep loop.
   turn. On a wake, read the live head, base, checks and reviews again. Report
   registration failures rather than silently switching watchers.
 - Otherwise run `python3 <absolute-skill-dir>/scripts/pr-wait <pr> [--repo owner/name] [--until ready|green|any-change]`
-  with tracked completion or a foreground timeout. Exit 0 means ready or
-  merged, 1 needs attention, 2 bad input. See `references/watcher-limitations.md`.
-  Promise notifications only when armed.
+  with tracked completion or a foreground timeout. Use `ready` (default) for
+  CI plus Greptile or Macroscope review and no unresolved threads, `green`
+  for CI without those bots, or `any-change` for the next event.
+  Exit 0 means the selected condition was met or the PR merged, 1 needs
+  action, 2 bad input. Restart after a fix, push or resume if work remains.
+  Promise notifications only when armed. See `references/watcher-limitations.md`.
 - Before handoff, a blocker or a question, call `unwatch_pull_request` and
   verify `watching: false`, or stop this run's script and verify cleanup.
   Report failures. Waiting for a native wake is not a handoff.

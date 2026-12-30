@@ -28,8 +28,9 @@ Only assume this autonomy when the user explicitly says "full send".
 2. **Prove it:** Verify every change directly (repro before/after, repo checks,
    or running the app for UI/runtime work). Delete temporary repro tests unless
    they clear the repo's testing bar.
-3. **Open the PR:** Rebase onto the latest default branch and use `file-pr` to open a PR
-   (not a draft) with a short problem/fix summary, a Verification note
+3. **Review and file:** Rebase onto the latest default branch, recheck the
+   diff and run `sol-loop` before filing. Use `file-pr` to open a non-draft
+   PR with a short problem/fix summary, a Verification note
    (`Tests kept: none` is fine), and your model/harness blurb. Attach
    screenshots when useful and safe to share.
 4. **Babysit to green:** Once the PR is filed, use `babysit-pr`
