@@ -5,6 +5,6 @@
     "node": ">=22.20.0"
   },
   "devDependencies": {
-    "skills": "1.7.4"
+    "skills": "1.13.1"
   }
 }
