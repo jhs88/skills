@@ -39,11 +39,27 @@ Tstack and Pstack are maintained copies. Check for upstream changes without rewr
 python3 scripts/check_adapted_updates.py
 ```
 
-Add `--json` for structured output. Exit codes are `0` for current, `1` for updates, and `2` for failed or incomplete checks. The [adapted upstream workflow](../.github/workflows/check-adapted-upstreams.yml) runs this check weekly and publishes its report in logs and job summaries.
+Add `--json` for structured output. Exit codes are `0` for current, `1` for updates, and `2` for failed or incomplete checks. The [weekly workflow](../.github/workflows/check-adapted-upstreams.yml) publishes the full report, including unselected skills. Drift alone doesn't fail the report job. Manual dispatch only runs the read-only job.
 
-Review upstream changes, reconcile the selected skills manually, and update the relevant baseline revisions in [sources.json](../sources.json). The checker reports changes across each upstream collection. New upstream skills are review candidates, not automatic imports. Per-skill revision overrides apply where recorded.
+### Tstack review PRs
 
-Preserve the local adaptations, including council's runtime model discovery and technical-writing's runtime-neutral invocation wording. Keep the imported license notices and executable modes on helper scripts.
+A separate scheduled job on `main` prepares Tstack updates even if the Pstack check fails. To reproduce the proposal locally, run this in a clean, disposable checkout:
+
+```sh
+python3 scripts/sync_tstack.py
+git diff --check
+git diff -- skills/tstack sources.json
+```
+
+The script reads Git objects without checking out upstream code. For each selected skill, it merges our copy with upstream `main` using its [pinned upstream revision](../sources.json) as the base. It validates the staged Tstack catalog before copying changes back. If unselected files also changed, only the affected skill pins advance so the checker still reports unrelated drift.
+
+Only existing, non-executable `SKILL.md` bodies qualify. A conflict, changed frontmatter, support file, license, mode, removal, unsafe input or change to read-only `catch-up` stops the proposal. Use the failed job's summary and comparison link to inspect each affected path at its pin and at the reported head. Reconcile manually on a new branch, preserve local permissions, routing, Hermes metadata and helpers, then update only the reviewed pins and rerun validation. Review license changes against [LICENSES.md](../LICENSES.md).
+
+The scheduled job uses the repository token to create one `automation/tstack-<revision>` branch and review PR. It won't update an existing branch, replace an open proposal or reopen a declined revision. If publishing fails after a push, inspect the branch and open the PR manually if appropriate. Check that Actions may create PRs. Token-created PRs may need a maintainer to run CI.
+
+A clean text merge doesn't prove that the instructions are safe. Review the diff and run the full checks above before approving a merge. No automation merges or installs skills. After an approved merge, [refresh each installation](../README.md#refresh-your-installation) separately with authorization. Track offline installations for later.
+
+Pstack updates remain manual. Preserve runtime-neutral invocation wording, license notices and helper modes.
 
 ## Verify updater changes
 

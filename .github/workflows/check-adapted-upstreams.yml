@@ -1,5 +1,4 @@
-# Read-only reporting. No issues, PRs, commits, installs, or skill rewrites.
-name: Check adapted Tstack and Pstack upstreams
+name: Report adapted upstreams and propose Tstack updates
 on:
   schedule:
     - cron: '41 9 * * 1'
@@ -32,10 +31,45 @@ jobs:
           python3 scripts/check_adapted_updates.py > adapted-upstream-report.md 2>&1
           status=$?
           set -e
+          marker=$(python3 -c 'import uuid; print(uuid.uuid4())')
+          echo "::stop-commands::$marker"
           cat adapted-upstream-report.md
+          echo "::$marker::"
           # Render remote filenames as literal text, never executable commands or Markdown.
           printf '```text\n' >> "$GITHUB_STEP_SUMMARY"
           python3 -c 'from pathlib import Path; print(Path("adapted-upstream-report.md").read_text().replace("`", "\\u0060"), end="")' >> "$GITHUB_STEP_SUMMARY"
           printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
-          printf '\nExit status: %s. 0=current, 1=updates, 2=failure. Human reconciliation required.\n' "$status" >> "$GITHUB_STEP_SUMMARY"
+          printf '\nExit status: %s. 0=current, 1=updates, 2=failure. Review changes per docs/maintenance.md.\n' "$status" >> "$GITHUB_STEP_SUMMARY"
+          # Drift is a report, not an infrastructure failure.
+          if [ "$status" = 1 ]; then exit 0; fi
           exit "$status"
+
+  tstack:
+    if: github.event_name == 'schedule' && github.repository == 'jhs88/skills' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, Node 24
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test Tstack reconciliation offline
+        run: python3 -m unittest discover -s tests -p 'test_tstack.py' -v
+      - name: Reconcile and validate selected Tstack skills
+        id: sync
+        run: |
+          set -o pipefail
+          python3 scripts/sync_tstack.py 2>&1 | tee "$RUNNER_TEMP/tstack.log"
+      - name: Record Tstack review details
+        if: always() && steps.sync.outcome != 'skipped'
+        run: |
+          sed 's/^/    /' "$RUNNER_TEMP/tstack.log" >> "$GITHUB_STEP_SUMMARY"
+      - name: Open one review PR without updating existing branches
+        if: steps.sync.outputs.revision != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TSTACK_REVISION: ${{ steps.sync.outputs.revision }}
+        run: bash scripts/open_tstack_pr.sh

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only adapted upstream check: 0=current, 1=updates, 2=failure."""
 import argparse
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import subprocess
@@ -25,22 +26,30 @@ def snapshot(repo, revision, prefix):
         mode, kind, oid = meta.decode().split()
         path = raw_path.decode('utf-8')
         if mode not in ('100644', '100755') or kind != 'blob':
-            raise ValueError(f'Unsupported upstream entry: {path} ({mode} {kind})')
+            raise ValueError(f'Unsupported upstream entry: {path!r} ({mode} {kind})')
         inventory[path[len(prefix) + 1:]] = (mode, oid)
     if not skill_names(inventory):
         raise ValueError('No upstream skills found; refusing an empty inventory')
     return inventory
 
 
-def check_collection(spec):
+@contextmanager
+def upstream(spec):
+    """Read pinned and current Git objects without checking out upstream code."""
     with tempfile.TemporaryDirectory(prefix='adapted-check-') as temp:
         repo = Path(temp)
         git('init', '--bare', '--quiet', cwd=repo)
-        git('fetch', '--quiet', '--no-tags', '--depth=1', spec['repository'], 'refs/heads/main', cwd=repo)
+
+        def fetch(ref):
+            # Detached maintenance can still be writing objects/pack during cleanup.
+            git('fetch', '--no-auto-maintenance', '--quiet', '--no-tags', '--depth=1',
+                spec['repository'], ref, cwd=repo)
+
+        fetch('refs/heads/main')
         head = git('rev-parse', 'FETCH_HEAD', cwd=repo)
         overrides = spec.get('skill_revisions', {})
         for pin in sorted({spec['revision'], *overrides.values()} - {head}):
-            git('fetch', '--quiet', '--no-tags', '--depth=1', spec['repository'], pin, cwd=repo)
+            fetch(pin)
         baseline = snapshot(repo, spec['revision'], spec['path'])
         for skill, pin in overrides.items():
             alternate = snapshot(repo, pin, spec['path'])
@@ -51,14 +60,24 @@ def check_collection(spec):
         if not set(spec['selected']) <= skill_names(baseline):
             raise ValueError('Missing selected skills at baseline pins')
         current = snapshot(repo, head, spec['path'])
+        yield repo, head, baseline, current
+
+
+def license_entry(repo, revision, spec):
+    # The blob ID covers raw bytes; also check the file type and mode.
+    entry = git('ls-tree', revision, '--', spec['license'], cwd=repo)
+    if not entry.startswith('100644 blob '):
+        raise ValueError(f"Missing or unsafe license at {revision}: {spec['license']}")
+    return entry
+
+
+def check_collection(spec):
+    with upstream(spec) as (repo, head, baseline, current):
+        overrides = spec.get('skill_revisions', {})
         added = sorted(current.keys() - baseline.keys())
         removed = sorted(baseline.keys() - current.keys())
         changed = sorted(p for p in baseline.keys() & current.keys() if baseline[p] != current[p])
-        # Compare raw license bytes, not text normalized by subprocess decoding.
-        def license_at(revision):
-            return subprocess.run(['git', '-C', str(repo), 'show', f"{revision}:{spec['license']}"],
-                                  check=True, capture_output=True, timeout=120).stdout
-        license_changed = license_at(spec['revision']) != license_at(head)
+        license_changed = license_entry(repo, spec['revision'], spec) != license_entry(repo, head, spec)
         old_names, new_names = skill_names(baseline), skill_names(current)
         touched = added + removed + changed
         return {
