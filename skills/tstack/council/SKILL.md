@@ -1,6 +1,6 @@
 ---
 name: council
-description: Use when asked for a three-model council review.
+description: Use when asked for a council review or "council N" with a target score.
 metadata:
   hermes:
     tags: ["review", "models", "feedback"]
@@ -9,13 +9,11 @@ metadata:
 
 # Council
 
-Before an audit, address outstanding PR comments, fix known issues, and run
-relevant checks. Give council the updated implementation; do not defer known
-fixes until reviews return. If the user wants to discard the implementation
-and explore new ideas, skip fixes to code being replaced.
+Before auditing, address outstanding PR comments, fix known issues, and run
+checks (skip fixes to code being replaced).
 
-Bring in three delegates to help with the user's request, usually for review
-or feedback. Use independent fresh contexts and these default members:
+Run three independent read-only delegates in parallel. Give each the same
+request, scope and evidence. Use these default routes:
 
 - Latest genuine OpenAI GPT Sol via native Codex: `reasoningEffort: high`.
 - Latest genuine Claude Opus via native Claude Code subscription: `effort: high`.
@@ -39,25 +37,25 @@ Do not add subscriptions or change provider configuration. Delegates must not
 start further delegates. Record actual provider, model and effort when exposed;
 keep requested and observed settings separate.
 
-Give each delegate the request and relevant context. For review or feedback,
-keep their work read-only. Collect their responses and summarize the useful
-findings, disagreements, and recommended next steps.
+For code reviews or `council N`, ask each delegate for a score out of 10. Tell
+them to flag low-value or redundant tests and not deduct points for missing
+permanent tests on narrow fixes or UI polish when proof is provided.
 
-Do not wait idle. When a result arrives, check its findings against the code
-at once and decide what to fix while the other delegates run. Do not edit
-files while a delegate still reviews the same checkout. If the user's
-instructions mark a delegate as non-blocking, do not wait for it; treat a
-late result as feedback and do not record its score.
+## Running rounds
 
-For a code review, ask each delegate for a score out of 10.
-Tell code-review delegates not to deduct points for missing permanent tests on
-narrow fixes, UI polish, or exotic edges when the author provides verification
-proof, and to flag low-value or redundant new tests in the diff.
-Count each full review pass as one round.
-A fresh review after fixes starts a new round.
+- Verify each delegate's findings against the code as results arrive, but do
+  not edit files until all delegates finish the round.
+- Fix real bugs and run fresh rounds until every delegate hits `N/10` (or is
+  satisfied when no threshold was requested).
+- Fight scope creep: never add tests or helpers just to chase nits or higher
+  scores. If the PR size starts to grow meaningfully from review changes, stop
+  immediately and check with the user.
 
-If the work ends in a pull request, put the results in the PR description.
-Put this section before the model and harness line at the end:
+## Reporting
+
+Report all results in the thread. If authorized, edit the open PR description,
+not a comment. Place the table before the final attribution line. Otherwise
+keep it in the thread. Check for private details before publishing:
 
 ```markdown
 ## Council review
@@ -71,17 +69,8 @@ Rounds: 2
 | Local Qwen3.8 Flash Next | 7/10 | 9/10 |
 ```
 
-If a delegate gives no score, write `no score`. Do not invent one.
-If the PR is open, edit the description. Do not post a comment for this.
-If there is no PR, put the same results in the final reply only.
-
-If you agree with their recommendations, make the changes and request a fresh
-review after. Continue this process until all delegates are satisfied with the
-outcome.
-
-Do not let repeated reviews result in scope creep. It is your job to fight to
-keep scope limited. Never add tests or extract helpers solely to satisfy
-optional nits or chase a higher score once real bugs are fixed.
+Write `no score` if a delegate omits one; never invent a score or
+count a missing score toward N. If blocked, report the gap and stop.
 
 ## Local integration
 

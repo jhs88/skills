@@ -8,12 +8,12 @@ import re
 from sync_mattpocock import ROOT, files, load_sources, regular, safe, validate_skill
 
 
-def validate(root=ROOT):
+def validate(root=ROOT, collection=None):
     count = total = 0
     notices = regular(safe(root, 'LICENSES.md'))
     authors = {'tstack': b'Copyright (c) 2026 Theo Browne', 'pstack': b'Copyright (c) 2026 Lauren Tan'}
     for name, spec in load_sources(root / 'sources.json').items():
-        if spec['mode'] != 'adapted':
+        if spec['mode'] != 'adapted' or (collection and name != collection):
             continue
         directory = safe(root, spec['destination'])
         if {p.name for p in directory.iterdir()} != set(spec['selected']):
